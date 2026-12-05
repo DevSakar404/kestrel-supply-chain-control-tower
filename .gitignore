@@ -1,0 +1,20 @@
+# Databases and generated data
+data/kestrel_ops.db
+data/csv/
+data/analytics.db
+data/analytics.db-*
+data/qa_traces.jsonl
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets and local environment
+.env
+.env.local
+
+# OS files
+.DS_Store

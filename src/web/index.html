@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kestrel Provisions — Supply Chain Control Tower</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("kp_theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (saved === "dark" || (!saved && prefersDark)) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">KP</div>
+        <div>
+          <h1>Kestrel Provisions — Supply Chain Control Tower</h1>
+          <p class="subtitle">Executive Operations, Cold Chain, &amp; Commercial Leakage Monitor</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button
+          type="button"
+          id="theme-toggle"
+          class="theme-toggle"
+          aria-label="Toggle dark theme"
+          aria-pressed="false"
+        >
+          <span id="theme-icon" aria-hidden="true">&#9790;</span>
+          <span id="theme-label">Dark</span>
+        </button>
+        <div class="health-pill" id="health-pill">
+          <span class="dot"></span>
+          <span id="health-text">Connecting…</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="filter-group">
+        <label for="quarter-select">FY Quarter</label>
+        <select id="quarter-select"></select>
+      </div>
+
+      <div class="filter-group">
+        <label for="region-select">Region</label>
+        <select id="region-select">
+          <option value="">All Regions (National)</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label>Unit of Measure</label>
+        <div class="segmented" id="uom-toggle" role="group" aria-label="Unit of Measure">
+          <button type="button" class="seg-btn active" data-uom="CASE" aria-pressed="true">CASE</button>
+          <button type="button" class="seg-btn" data-uom="EACH" aria-pressed="false">EACH</button>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <label>OTIF Grace</label>
+        <div class="segmented" id="grace-toggle" role="group" aria-label="OTIF Grace">
+          <button type="button" class="seg-btn active" data-grace="0" aria-pressed="true">0m</button>
+          <button type="button" class="seg-btn" data-grace="30" aria-pressed="false">30m</button>
+        </div>
+      </div>
+
+      <div class="manager-badge hidden" id="manager-badge">
+        Regional Manager: <strong id="manager-name"></strong>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Control Tower Sections">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-overview" data-tab="overview">Overview</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-service" data-tab="service">Service</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-cold-chain" data-tab="cold-chain">Cold Chain</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-leakage" data-tab="leakage">Money &amp; Leakage</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-pricing" data-tab="pricing">Price Position</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-dq-audit" data-tab="dq-audit">Data Quality Audit</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="panel-card ask-panel" aria-label="Ask Anything">
+      <div class="ask-input-row">
+        <input
+          type="text"
+          id="ask-input"
+          class="ask-input"
+          placeholder="Ask anything about fill rate, OTIF, cold chain, returns, freight, or pricing…"
+          maxlength="500"
+          aria-label="Ask a supply chain question"
+        />
+        <button type="button" id="ask-submit-btn" class="ask-btn">Ask</button>
+      </div>
+      <div class="ask-chips" aria-label="Sample questions">
+        <button type="button" class="ask-chip" data-question="Why did fill rate drop in the West last week?">Why did fill rate drop in the West last week?</button>
+        <button type="button" class="ask-chip" data-question="Which five outlets had the lowest case fill rate last month, excluding closed and test outlets?">Lowest case fill rate outlets last month</button>
+        <button type="button" class="ask-chip" data-question="For our top twenty SKUs by value, how does our MRP compare with the lowest observed competitor price in Mumbai?">Top 20 SKUs MRP vs Mumbai competitor price</button>
+        <button type="button" class="ask-chip" data-question="Which routes are more than two hours late on more than one delivery in ten?">Routes &gt;2h late &gt;10% of deliveries</button>
+        <button type="button" class="ask-chip" data-question="What was OTIF by region for the last complete quarter?">OTIF by region (last complete quarter)</button>
+      </div>
+      <div id="ask-result-card" class="ask-result-card hidden"></div>
+    </section>
+
+    <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+    <!-- OVERVIEW TAB -->
+    <section id="tab-overview" class="tab-panel active" role="tabpanel">
+      <div class="kpi-grid" id="overview-kpis"></div>
+
+      <div class="panel-card reconciliation-card" id="uom-reconciliation">
+        <div class="panel-header">
+          <h2>Case vs. Each Fill Rate Reconciliation</h2>
+          <span class="badge-muted">Operations (Cases) vs. Modern Trade (Eaches)</span>
+        </div>
+        <div class="reconciliation-grid" id="reconciliation-body"></div>
+      </div>
+
+      <div class="section-header">
+        <h2>Worst Performers Alert</h2>
+        <span class="badge-muted">Immediate attention — lowest fill rate &amp; OTIF</span>
+      </div>
+      <div class="three-col-grid" id="overview-worst-grid"></div>
+    </section>
+
+    <!-- SERVICE TAB -->
+    <section id="tab-service" class="tab-panel" role="tabpanel">
+      <div class="kpi-grid" id="service-kpis"></div>
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>Worst Performing Warehouses, Routes &amp; Outlets</h2>
+          <div class="inline-controls">
+            <label>Min Orders:
+              <select id="min-orders-select">
+                <option value="5" selected>5</option>
+                <option value="10">10</option>
+                <option value="20">20</option>
+              </select>
+            </label>
+            <label>Limit:
+              <select id="limit-select">
+                <option value="10" selected>10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="three-col-grid" id="service-worst-grid"></div>
+      </div>
+    </section>
+
+    <!-- COLD CHAIN TAB -->
+    <section id="tab-cold-chain" class="tab-panel" role="tabpanel">
+      <div class="kpi-grid" id="cold-chain-kpis"></div>
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>Monthly Excursion Trend</h2>
+          <span class="badge-muted" id="cc-snapshot-badge">Snapshot: —</span>
+        </div>
+        <div class="table-wrap" id="cold-chain-trend-table"></div>
+      </div>
+    </section>
+
+    <!-- MONEY & LEAKAGE TAB -->
+    <section id="tab-leakage" class="tab-panel" role="tabpanel">
+      <div class="kpi-grid" id="leakage-kpis"></div>
+      <div id="freight-banner" class="info-banner hidden"></div>
+      <div id="freight-section" class="hidden">
+        <div class="kpi-grid" id="freight-kpis"></div>
+        <div class="two-col-grid">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2>Freight Cost per Delivered Case by Warehouse</h2>
+            </div>
+            <div class="table-wrap" id="freight-warehouse-table"></div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2>Carrier Freight Spend &amp; Share</h2>
+            </div>
+            <div class="table-wrap" id="freight-carrier-table"></div>
+          </div>
+        </div>
+      </div>
+      <div class="two-col-grid">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>Approved Returns by Category</h2>
+          </div>
+          <div class="table-wrap" id="leakage-category-table"></div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>Approved Returns by Reason</h2>
+          </div>
+          <div class="table-wrap" id="leakage-reason-table"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRICE POSITION TAB -->
+    <section id="tab-pricing" class="tab-panel" role="tabpanel">
+      <div class="kpi-grid" id="pricing-kpis"></div>
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>City &times; Category Price Gap (Kestrel MRP vs. Competitor Shelf)</h2>
+          <div class="inline-controls">
+            <label>City:
+              <input type="text" id="pricing-city-input" class="ctrl-input" placeholder="e.g. Mumbai" />
+            </label>
+            <label>Category:
+              <input type="text" id="pricing-category-input" class="ctrl-input" placeholder="e.g. Dairy" />
+            </label>
+            <button type="button" class="btn-primary-sm" id="pricing-apply-btn">Apply Filter</button>
+          </div>
+        </div>
+        <div class="table-wrap" id="pricing-city-category-table"></div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>Top SKU MRP vs. Competitor Shelf</h2>
+          <span class="badge-muted">Ordered by Dispatch Value &amp; Price Gap</span>
+        </div>
+        <div class="table-wrap" id="pricing-top-skus-table"></div>
+      </div>
+    </section>
+
+    <!-- DATA QUALITY AUDIT TAB -->
+    <section id="tab-dq-audit" class="tab-panel" role="tabpanel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>Analytical Data Quality Audit Log</h2>
+          <span class="badge-muted">Source: dq_summary</span>
+        </div>
+        <div class="table-wrap" id="dq-table"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

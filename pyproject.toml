@@ -1,0 +1,5 @@
+[tool.pytest.ini_options]
+markers = [
+    "eval: live LLM NL-to-SQL accuracy evaluations (requires API key in .env)",
+]
+addopts = "-m 'not eval'"
