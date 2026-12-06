@@ -35,6 +35,19 @@ On startup, `src.api.app` automatically builds `data/analytics.db` if it is miss
 
 ---
 
+## Sample Data & Custom Data Setup
+
+On a fresh clone without `data/kestrel_ops.db`, the project automatically falls back to the lightweight sample database at [data/sample/kestrel_ops_sample.db](data/sample/kestrel_ops_sample.db) (`~772 KB`, exact 13-table operational schema) so `./run.sh` and `./run.sh --ingest` work end-to-end out of the box with zero external API keys:
+
+- **Default resolution order** (`src/core/config.py`):
+  1. `KESTREL_SOURCE_DB_PATH` (if set in environment or `.env`)
+  2. `data/kestrel_ops.db` (if supplied)
+  3. `data/sample/kestrel_ops_sample.db` (included lightweight sample dataset)
+- **Using your own / full dataset**: Drop `kestrel_ops.db` into `data/kestrel_ops.db` (or set `KESTREL_SOURCE_DB_PATH=/path/to/your.db` in `.env`), remove any existing `data/analytics.db`, and run `./run.sh --ingest`.
+- **Environment setup (`.env`)**: Copy [.env.example](.env.example) to `.env` if you want to configure an optional LLM provider (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `OLLAMA_MODEL`) or `KESTREL_SOURCE_DB_PATH`. Leave all LLM keys blank to run 100% offline.
+
+---
+
 ## Optional: External Feed Ingestion (BazaarPulse & Partner Freight API)
 
 The Control Tower works out of the box from `data/kestrel_ops.db`. To also populate competitor pricing (`BazaarPulse`) and carrier freight invoices (`Partner Freight API`):

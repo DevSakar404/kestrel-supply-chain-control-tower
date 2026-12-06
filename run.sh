@@ -38,11 +38,17 @@ fi
 
 # 2. Build data/analytics.db if missing
 if [ ! -f "data/analytics.db" ]; then
-    if [ ! -f "data/kestrel_ops.db" ]; then
-        echo "Error: data/kestrel_ops.db not found. Cannot build data/analytics.db." >&2
+    SOURCE_DB="${KESTREL_SOURCE_DB_PATH:-}"
+    if [ -n "$SOURCE_DB" ] && [ -f "$SOURCE_DB" ]; then
+        echo "Building data/analytics.db from KESTREL_SOURCE_DB_PATH ($SOURCE_DB)..."
+    elif [ -f "data/kestrel_ops.db" ]; then
+        echo "Building data/analytics.db from data/kestrel_ops.db..."
+    elif [ -f "data/sample/kestrel_ops_sample.db" ]; then
+        echo "data/kestrel_ops.db not found; building data/analytics.db from data/sample/kestrel_ops_sample.db..."
+    else
+        echo "Error: No source DB found (checked KESTREL_SOURCE_DB_PATH, data/kestrel_ops.db, data/sample/kestrel_ops_sample.db)." >&2
         exit 1
     fi
-    echo "Building data/analytics.db from data/kestrel_ops.db..."
     "$PYTHON" -m src.etl.analytics_builder
 fi
 

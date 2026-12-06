@@ -25,12 +25,27 @@ def load_dotenv_file(env_path: Path | None = None) -> None:
             os.environ.setdefault(key, value)
 
 
+def _resolve_source_db_path() -> Path:
+    """Resolve source DB path: KESTREL_SOURCE_DB_PATH > kestrel_ops.db > sample DB."""
+    load_dotenv_file()
+    override = os.environ.get("KESTREL_SOURCE_DB_PATH", "").strip()
+    if override:
+        return Path(override).expanduser()
+    primary = _DEFAULT_PROJECT_ROOT / "data" / "kestrel_ops.db"
+    if primary.is_file():
+        return primary
+    sample = _DEFAULT_PROJECT_ROOT / "data" / "sample" / "kestrel_ops_sample.db"
+    if sample.is_file():
+        return sample
+    return primary
+
+
 @dataclass(frozen=True)
 class Settings:
     """Immutable application settings with project paths and domain thresholds."""
 
     project_root: Path = _DEFAULT_PROJECT_ROOT
-    source_db_path: Path = _DEFAULT_PROJECT_ROOT / "data" / "kestrel_ops.db"
+    source_db_path: Path = field(default_factory=_resolve_source_db_path)
     analytics_db_path: Path = _DEFAULT_PROJECT_ROOT / "data" / "analytics.db"
     qa_trace_log_path: Path = _DEFAULT_PROJECT_ROOT / "data" / "qa_traces.jsonl"
     fy_start_month: int = 4
